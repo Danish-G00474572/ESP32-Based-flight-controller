@@ -40,12 +40,14 @@ void drawDisplay(const char *status, bool linked, bool escArmed, int pulseUs,
   oled.printf("%s  %d us\n", escArmed ? "ARMED" : "DISARMED", pulseUs);
 
   if (linked) {
-    oled.setCursor(0, 26);
+    oled.setCursor(0, 25);
     oled.printf("Y:%+5d  T:%3d%%", frame.yaw, frame.throttle / 10);
-    oled.setCursor(0, 37);
+    oled.setCursor(0, 35);
     oled.printf("R:%+5d  P:%+5d", frame.roll, frame.pitch);
+    oled.setCursor(0, 45);
+    oled.print(ControlLink::throttleOverride(frame) ? "OVERRIDE ON" : "OVERRIDE OFF");
     for (int index = 0; index < 4; index++) {
-      oled.setCursor(index * 32, 54);
+      oled.setCursor(index * 32, 56);
       oled.printf("S%d:%d", index + 1, (frame.switches >> index) & 1);
     }
   }

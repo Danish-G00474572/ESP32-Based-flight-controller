@@ -4,6 +4,28 @@ This is the radio-control bench build for Danish Fernandes’s ATU Year 2 IoT pr
 
 The project is intended for a Sonicmodell AR Wing Classic 900 mm. The current firmware implements the wireless control link and bench diagnostics. The earlier BMX055 compass/IMU and the planned BMP388 barometer are outside these sketches. Attitude estimation, stabilisation and the AR Wing’s two-servo elevon mixing are future work. The receiver includes optional independent servo PWM outputs for a conventional roll/pitch/yaw layout, disabled by default.
 
+## GitHub-based override update of 25 November 2026
+
+This download is based on the repository's Full-Function branch at commit 704c71b545d0f956bbdba5282f04216274492a03. The main branch contains an empty Main-1.txt. Both complete sketch folders are included here.
+
+All four axes and S1–S4 were already sent by this branch. The handheld web page now displays yaw, roll, pitch and throttle plus the local override selection. The receiver OLED displays the override selection alongside the received controls.
+
+S2 on GPIO20 is arm/disarm. S4 on GPIO18 is the throttle-position override. By default, S4 closed to GND is active (GPIO LOW).
+
+| S2 | S4 | ESC behaviour |
+|---|---|---|
+| OFF | Either | Minimum throttle, disarmed |
+| ON | OFF | Requires the normal S2-off 500 ms idle hold and idle throttle when arming |
+| ON | ON | Arms at any throttle position and immediately applies the received throttle |
+
+Following startup, calibration loss or link loss, the receiver must receive S2 OFF once before it can arm. The override bypasses the throttle idle check and hold. The valid calibration requirement and link timeout still apply. Activating S4 while S2 is already ON can arm after a failed normal arm attempt. Once armed, clearing S4 leaves the ESC armed. S2 OFF disarms.
+
+To activate the override on an open/HIGH switch, set OVERRIDE_ACTIVE_WHEN_ON to false in both copies of ControlProtocol.h. To use S1 or S3 instead, set OVERRIDE_SWITCH_INDEX to 0 or 2 in both copies. Index 3 is S4.
+
+Remove the propeller for powered setup. A raised throttle can start the motor immediately when the override permits arming.
+
+Packet and ESC arming logic were tested on the host with a simulated Arduino PWM API. Header references and browser script syntax were checked. Full ESP32 compilation and physical testing remain pending. Servo outputs are disabled by default.
+
 ## Install and upload
 
 Use Arduino IDE with **esp32 by Espressif Systems 3.x**, **Adafruit GFX Library** and **Adafruit SSD1306**. The sketches use the ESP32 core’s Wi-Fi, Wire, WebServer, Preferences and LEDC APIs. Keep each sketch folder intact so Arduino can find its headers.
@@ -30,7 +52,7 @@ Both OLEDs are configured as 128×64 I²C SSD1306 displays. The sketches probe a
 | Toggle S1 | Switch input | 21 |
 | Toggle S2 | ESC arm/disarm request | 20 |
 | Toggle S3 | Switch input | 19 |
-| Toggle S4 | Switch input | 18 |
+| Toggle S4 | Throttle-position override | 18 |
 | OLED | SDA | 6 |
 | OLED | SCL | 7 |
 | Onboard RGB LED | Data | Board definition’s `RGB_BUILTIN`, with GPIO8 as fallback |
@@ -65,7 +87,7 @@ Yaw, roll and pitch use a centred range of **−1000 to +1000**. The code applie
 ## Bench test the link and outputs
 
 1. Start with the **ESC battery disconnected**, both ESP32s powered by USB and S2 off. The receiver OLED should show **WAITING FOR LINK** until valid packets arrive, then **LINK OK** or **LINK OK / CAL NEEDED**. The receiver Serial Monitor reports the same information at **115200 baud**.
-2. Move one axis at a time and flip each toggle separately. The receiver OLED labels are `Y` for yaw, `T` for throttle, `R` for roll and `P` for pitch. S1, S3 and S4 are displayed for diagnostics and have no output assignments.
+2. Move one axis at a time and flip each toggle separately. The receiver OLED labels are `Y` for yaw, `T` for throttle, `R` for roll and `P` for pitch. S1 and S3 are displayed for diagnostics. S4 selects the throttle-position override.
 3. After calibration, hold throttle fully down with S2 off for at least **500 ms**, then flip S2 on at idle. The handheld requires **40 ms** of stable S2 ON. Confirm **ARMED** on the receiver, then raise the stick and check the displayed pulse width increases. The number on the OLED is the commanded pulse width. A scope or logic analyser can measure the actual signal on GPIO25.
 4. Switch S2 off and check the receiver disarms. Repeat with the transmitter powered off to check link loss. After loss of valid packets for **250 ms**, or a detected Wi-Fi disconnection, the code clears the received controls and commands minimum throttle. With the link restored, cycle S2 off at idle and repeat the arming sequence.
 5. For a powered ESC test, remove the propeller and secure the motor. Check the ESC’s input specification against the configured **50 Hz, 1000–2000 µs** range and the ESP32’s 3.3 V signal before connecting motor power.

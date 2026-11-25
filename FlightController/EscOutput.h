@@ -13,6 +13,7 @@ constexpr unsigned long ARM_HOLD_MS = 500;
 constexpr int IDLE_LIMIT = 20;
 
 bool armed = false;
+bool sawS2Off = false;
 bool idleTiming = false;
 bool armPermitted = false;
 unsigned long idleSince = 0;
@@ -35,6 +36,7 @@ bool startEsc() {
 
 void disarmEsc() {
   armed = false;
+  sawS2Off = false;
   idleTiming = false;
   armPermitted = false;
   setEscPulse(ESC_MIN_US);
@@ -50,6 +52,7 @@ void applyThrottle(const ControlLink::Frame &frame, unsigned long now) {
   const bool atIdle = frame.throttle <= IDLE_LIMIT;
   if (!s2On) {
     armed = false;
+    sawS2Off = true;
     setEscPulse(ESC_MIN_US);
     if (atIdle && !idleTiming) idleSince = now;
     idleTiming = atIdle;
@@ -67,7 +70,10 @@ void applyThrottle(const ControlLink::Frame &frame, unsigned long now) {
   }
 
   if (!armed) {
-    armed = atIdle && armPermitted;
+    // The override bypasses the idle check and hold. S2 still enables output.
+    armed = sawS2Off && (ControlLink::throttleOverride(frame) ||
+                         (atIdle && armPermitted));
+    if (armed) sawS2Off = false;
     idleTiming = false;
     armPermitted = false;
   }

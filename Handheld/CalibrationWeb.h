@@ -2,6 +2,7 @@
 
 #include <WebServer.h>
 #include "StickInputs.h"
+#include "ControlProtocol.h"
 
 WebServer server(80);
 
@@ -40,6 +41,8 @@ const char PAGE[] PROGMEM = R"HTML(
   <strong>Toggle switches</strong>
   <p id="switches">Waiting for readings…</p>
   <p id="throttle"></p>
+  <p id="axes"></p>
+  <p id="override"></p>
 </section>
 <script>
 const get = id => document.getElementById(id);
@@ -64,6 +67,8 @@ async function refresh() {
     get('switches').textContent = state.switches
       .map((on, i) => `S${i + 1} ${on ? 'ON' : 'OFF'}`).join(' | ');
     get('throttle').textContent = `Throttle stick ${state.throttle / 10}%`;
+    get('axes').textContent = `Yaw ${state.yaw} | Roll ${state.roll} | Pitch ${state.pitch}`;
+    get('override').textContent = state.override ? 'Throttle-position override ON' : 'Throttle-position override OFF';
     get('start').disabled = state.stage !== 0;
     get('limits').disabled = state.stage !== 1;
     get('centre').disabled = state.stage !== 2;
@@ -220,6 +225,14 @@ void handleState() {
   json += deadzone;
   json += ",\"throttle\":";
   json += throttleValue();
+  json += ",\"yaw\":";
+  json += centredAxis(0);
+  json += ",\"roll\":";
+  json += centredAxis(2);
+  json += ",\"pitch\":";
+  json += centredAxis(3);
+  json += ",\"override\":";
+  json += (switchOn[ControlLink::OVERRIDE_SWITCH_INDEX] == ControlLink::OVERRIDE_ACTIVE_WHEN_ON) ? "true" : "false";
   json += ",\"switches\":[";
   for (int index = 0; index < 4; index++) {
     if (index > 0) json += ',';

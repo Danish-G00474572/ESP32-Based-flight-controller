@@ -13,6 +13,12 @@ constexpr uint8_t S2_MASK = 1 << 1;
 constexpr uint8_t CALIBRATED = 1 << 0;
 constexpr uint8_t S2_STABLE = 1 << 1;
 
+// S4 ON means its input is closed to GND. Set false for open/HIGH.
+constexpr uint8_t OVERRIDE_SWITCH_INDEX = 3;
+constexpr bool OVERRIDE_ACTIVE_WHEN_ON = true;
+static_assert(OVERRIDE_SWITCH_INDEX < 4 && OVERRIDE_SWITCH_INDEX != 1,
+              "Choose S1, S3 or S4 for the throttle-position override.");
+
 struct Frame {
   int yaw = 0;
   int throttle = 0;
@@ -22,6 +28,11 @@ struct Frame {
   bool calibrated = false;
   bool s2Stable = false;
 };
+
+inline bool throttleOverride(const Frame &frame) {
+  bool on = (frame.switches & (1 << OVERRIDE_SWITCH_INDEX)) != 0;
+  return on == OVERRIDE_ACTIVE_WHEN_ON;
+}
 
 // Axis wire order is yaw, throttle, roll, pitch. Each value is big endian.
 // Centred channels use a +1000 bias on the wire. Throttle is unsigned.
