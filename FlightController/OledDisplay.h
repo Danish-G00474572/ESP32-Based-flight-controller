@@ -5,8 +5,8 @@
 #include <Adafruit_SSD1306.h>
 #include "ControlProtocol.h"
 
-constexpr uint8_t OLED_SDA = 21;
-constexpr uint8_t OLED_SCL = 22;
+constexpr uint8_t OLED_SDA = 3;
+constexpr uint8_t OLED_SCL = 5;
 Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 bool oledReady = false;
 
@@ -25,7 +25,7 @@ void startDisplay() {
     Serial.printf("OLED found at 0x%02X\n", unsigned(address));
     return;
   }
-  Serial.println("OLED missing. Check SDA 21, SCL 22, 3V3 and GND.");
+  Serial.println("OLED missing. Check SDA 3, SCL 5, 3V3 and GND.");
 }
 
 void drawDisplay(const char *status, bool linked, bool escArmed, int pulseUs,
@@ -36,7 +36,7 @@ void drawDisplay(const char *status, bool linked, bool escArmed, int pulseUs,
   oled.setCursor(0, 0);
   oled.println(status);
   oled.drawFastHLine(0, 10, 128, SSD1306_WHITE);
-  oled.setCursor(0, 14);
+  oled.setCursor(0, 17);
   oled.printf("%s  %d us\n", escArmed ? "ARMED" : "DISARMED", pulseUs);
 
   if (linked) {
@@ -53,3 +53,4 @@ void drawDisplay(const char *status, bool linked, bool escArmed, int pulseUs,
   }
   oled.display();
 }
+

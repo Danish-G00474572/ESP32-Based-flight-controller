@@ -5,12 +5,14 @@
 
 namespace ServoOutputs {
 // Enable after checking the pin assignments and servo directions on the bench.
-constexpr bool ENABLED = false;
-constexpr uint8_t PINS[] = {13, 14, 32};  // Roll, pitch, yaw.
-constexpr bool REVERSED[] = {false, false, false};
+constexpr bool ENABLED = true;
+constexpr uint8_t PINS[] = {1, 7, 0};  // Left aileron, elevator, right aileron.
+// Initial opposite aileron pulse directions; verify actual surface motion.
+// Servo mounting/linkage geometry may require changing either reversal.
+constexpr bool REVERSED[] = {false, false, true};
 constexpr int CENTRE_US = 1500;
 constexpr int TRAVEL_US = 400;
-constexpr uint8_t PWM_BITS = 16;
+constexpr uint8_t PWM_BITS = 14;
 constexpr uint32_t PWM_HZ = 50;
 constexpr uint32_t PERIOD_US = 1000000UL / PWM_HZ;
 
@@ -41,9 +43,9 @@ bool begin() {
 
 void update(const ControlLink::Frame &frame) {
   if (!ready) return;
-  // Each output is an independent channel. The default mapping is for a
-  // conventional aircraft with separate roll, pitch and yaw surfaces.
-  const int axes[] = {frame.roll, frame.pitch, frame.yaw};
+  // User-selected layout: two ailerons plus elevator (not elevons).
+  // Yaw is still received/displayed, but no rudder output is assigned.
+  const int axes[] = {frame.roll, frame.pitch, frame.roll};
   for (uint8_t index = 0; index < 3; index++) {
     int offsetUs = frame.calibrated ? axes[index] * TRAVEL_US / 1000 : 0;
     if (REVERSED[index]) offsetUs = -offsetUs;
@@ -51,3 +53,4 @@ void update(const ControlLink::Frame &frame) {
   }
 }
 }
+

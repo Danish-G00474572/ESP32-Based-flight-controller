@@ -3,11 +3,11 @@
 #include <Arduino.h>
 #include "ControlProtocol.h"
 
-constexpr uint8_t ESC_PIN = 25;
+constexpr uint8_t ESC_PIN = 6;
 constexpr int ESC_MIN_US = 1000;
 constexpr int ESC_MAX_US = 2000;
 constexpr uint32_t PWM_HZ = 50;
-constexpr uint8_t PWM_BITS = 16;
+constexpr uint8_t PWM_BITS = 14;
 constexpr uint32_t PWM_PERIOD_US = 1000000UL / PWM_HZ;
 constexpr unsigned long ARM_HOLD_MS = 500;
 constexpr int IDLE_LIMIT = 20;
@@ -84,3 +84,4 @@ void applyThrottle(const ControlLink::Frame &frame, unsigned long now) {
   }
   setEscPulse(pulseUs);
 }
+
