@@ -43,6 +43,9 @@ bool imuUpdated = false, bmpUpdated = false;
 void setup() {
   Serial.begin(115200); // Open Serial Monitor at 115200 baud.
   CommunicationInat();//initiates the communication vis ESP-NOW(reffer comunication.h line ~146)
+  Wire.begin(3, 5); // C3 Super Mini: SDA = 3, SCL = 5.
+  imuReady = imu.beginI2C(Wire, 0x18, 0x68, 0x10);
+  bmpReady = bmp.begin_I2C(0x76, &Wire) || bmp.begin_I2C(0x77, &Wire);
 }
 
 void loop() {
@@ -54,6 +57,7 @@ void loop() {
                   incoming.switch1, incoming.switch2, incoming.switch3, incoming.switch4);
     // Your own modules can use incoming.rightX, incoming.switch3, and the other fields.
   }
+  imuUpdated = imuReady && imu.update();
 
   // Use communicationFresh() to distinguish a short gap from a stale link.
   bool controlsAvailable = communicationFresh(500); // False after 500 ms without controls.
@@ -76,6 +80,15 @@ void loop() {
 
   
   if(incoming.switch2 == high){
+  if (imuUpdated) {
+    gyroX = rotation.x;
+    gyroY = rotation.y;
+    gyroZ = rotation.z;
+
+    magneticX = magnetic.x;
+    magneticY = magnetic.y;
+    }
+
 
 
   }
@@ -109,6 +122,12 @@ void loop() {
     else if(incoming.rightY>joysticKLeftYHigh){
       joysticRightYHigh = incoming.rightY;
     }
+  }
+  bmpUpdated = bmpReady && bmp.performReading();
+
+  if (bmpUpdated) {
+    temperatureC = bmp.temperature;
+    pressurePa = bmp.pressure;
   }
 
 
