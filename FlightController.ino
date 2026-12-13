@@ -37,7 +37,11 @@ int joysticRightYHigh = 0;
 bool imuReady = false, bmpReady = false;
 bool imuUpdated = false, bmpUpdated = false;
 
+float rollDegrees = 0;
+float pitchDegrees = 0;
 
+float rollCorrection = 0;  // -100 to +100
+float pitchCorrection = 0; // -100 to +100
 
 
 void setup() {
@@ -79,19 +83,23 @@ void loop() {
   delay(1); // Yield briefly to the system tasks.
 
   
-  if(incoming.switch2 == high){
+if (incoming.switch2 == HIGH) {
   if (imuUpdated) {
-    gyroX = rotation.x;
-    gyroY = rotation.y;
-    gyroZ = rotation.z;
+    // Calculate tilt using your stored acceleration readings.
+    // These calculations assume accelerationZ is approximately +1 g when level.
+    rollDegrees = atan2f(accelerationY,accelerationZ) * RAD_TO_DEG;
 
-    magneticX = magnetic.x;
-    magneticY = magnetic.y;
-    }
+    pitchDegrees = atan2f(-accelerationX,sqrtf(accelerationY * accelerationY +accelerationZ * accelerationZ)) * RAD_TO_DEG;
 
+    // Convert -30 to +30 degrees into an opposite -100 to +100 correction.
+    rollCorrection = constrain(-rollDegrees * 100.0f / maximumTilt,-100.0f,100.0f);
 
-
+    pitchCorrection = constrain(-pitchDegrees * 100.0f / maximumTilt,-100.0f,100.0f);
   }
+} else {
+  rollCorrection = 0;
+  pitchCorrection = 0;
+}
   while (incoming.switch1 == high){   //remember to add a eeprom data storage in the future 
     if(incoming.leftX < joysticKLeftXLow)//left stick
     {
@@ -128,6 +136,7 @@ void loop() {
   if (bmpUpdated) {
     temperatureC = bmp.temperature;
     pressurePa = bmp.pressure;
+    Serial.Printfln("Pressure = @d ", pressurePa);
   }
 
 
